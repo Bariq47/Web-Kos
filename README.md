@@ -4,9 +4,9 @@ Aplikasi web kost (boarding house) berbasis Laravel 10 + PostgreSQL, dapat dijal
 
 Dokumentasi lengkap ada di folder [`docs/`](docs/):
 
-- [`docs/README.md`](docs/README.md) — README project dan cara menjalankan dengan Docker.
-- [`docs/DOCKER-SEEDER-ALUR-APLIKASI.md`](docs/DOCKER-SEEDER-ALUR-APLIKASI.md) — Docker, seeder, dan alur aplikasi.
-- [`docs/AGENTS.md`](docs/AGENTS.md) — panduan untuk agen pengembang.
+- [`docs/01-README.md`](docs/01-README.md) — README project dan cara menjalankan dengan Docker.
+- [`docs/03-DOCKER-SEEDER-ALUR-APLIKASI.md`](docs/03-DOCKER-SEEDER-ALUR-APLIKASI.md) — Docker, seeder, dan alur aplikasi.
+- [`docs/02-AGENTS.md`](docs/02-AGENTS.md) — panduan untuk agen pengembang.
 
 ## Quickstart
 
