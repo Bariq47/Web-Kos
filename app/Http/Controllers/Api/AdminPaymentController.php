@@ -13,6 +13,29 @@ class AdminPaymentController extends Controller
 {
     use HasRoleGuard;
 
+    public function index(Request $request)
+    {
+        $this->ensureRole($request, 'admin');
+        $perPage = min(max($request->integer('per_page', 15), 1), 100);
+
+        $payments = Payment::query()
+            ->when($request->filled('status'), function ($query) use ($request) {
+                $query->where('status', $request->query('status'));
+            })
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        return response()->json([
+            'data' => PaymentResource::collection($payments),
+            'meta' => [
+                'current_page' => $payments->currentPage(),
+                'per_page' => $payments->perPage(),
+                'last_page' => $payments->lastPage(),
+                'total' => $payments->total(),
+            ],
+        ]);
+    }
+
     /** Manual verification: pending -> completed, its invoice -> paid. */
     public function verify(Request $request, int $id)
     {

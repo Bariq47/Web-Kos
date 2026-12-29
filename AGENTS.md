@@ -1,13 +1,13 @@
 # AGENTS.md
 
-Laravel 10.48 (kost/boarding-house) + PostgreSQL + Blade/Vite. **Docker adalah lingkungan utama** (PHP 8.2); UI web production-ready, JSON API belum (hanya `GET /api/user` legacy yang jalan).
+Laravel 10.48 (kost/boarding-house) + PostgreSQL + Blade/Vite. **Docker adalah lingkungan utama** (PHP 8.2). Backend lengkap: REST API v1 (`/api/v1`, Sanctum token) + frontend baru (Tailwind via CDN, Stitch design, "Website Kos") yang mengonsumsi API lewat JS fetch.
 
 ## Komunikasi & prinsip kerja
 
 - Jawab dalam **Bahasa Indonesia yang natural dan sederhana** (detail gaya: `docs/04-INSTRUCTIONS.md`). Mulai dari inti jawaban, jangan bertele-tele.
 - Ikuti `docs/Development-Principle.md`: perubahan sekecil mungkin, ikuti arsitektur existing, verifikasi dengan test aktual sebelum mengklaim selesai.
 - **Perubahan besar dikerjakan per kelompok/tahap dan berhenti untuk verifikasi user sebelum lanjut** — jangan langsung mengerjakan semua tahap sekaligus.
-- Dokumentasi lengkap bernomor sesuai urutan dibuat di `docs/`: `01` README, `02` panduan agen, `03` Docker/seeder/alur, `04` gaya komunikasi, `05` login/middleware & rancangan role, `06` progress role pemilik, `07` kontrak API.
+- Dokumentasi lengkap bernomor sesuai urutan dibuat di `docs/`: `01` README, `02` panduan agen, `03` Docker/seeder/alur, `04` gaya komunikasi, `05` login/middleware & rancangan role, `06` progress role pemilik, `07` kontrak API, `08` alur API, `09` prompt frontend (Stitch). Plus `docs/Development-Principle.md` (prinsip rekayasa).
 
 ## Menjalankan & memverifikasi
 
@@ -40,7 +40,12 @@ docker compose exec app php artisan route:list --path=api
 - Jangan buat migration `create_users_table` baru: migration duplikat 2014 sudah dihapus. Skema kanonis migration 2024 (enum sekarang termasuk `pemilik`) + migration lanjutan `170000` (ganti check constraint `users_role_check` di PG untuk DB lama — enum PG di sini adalah varchar+check, bukan tipe native) dan `170001` (`owner_id` nullable, `nullOnDelete`).
 - Seeder idempotent; akun demo (password `password`): `admin@`, `penyewa@`, `pemilik1@`, `pemilik2@tubesframework.test`. Kost Melati & Mawar milik pemilik1, Anggrek milik pemilik2.
 
-## API
+## API & frontend baru
 
-- Saat ini hanya `GET /api/user` (Sanctum, tanpa envelope, belum ada endpoint untuk mendapatkan token). Seluruh kontrak v1 di `docs/07-API-CONTRACT.md` **belum diimplementasikan** — jangan mengklaim endpoint v1 sudah ada; implementasikan per kelompok sesuai urutan di dokumen itu, verifikasi tiap kelompok, baru lanjut.
-- Web Blade bukan API: route web tetap dipertahankan berdampingan dengan API yang akan datang.
+- **API v1 sudah lengkap** (`docs/07-API-CONTRACT.md` status ✅ semua kelompok). Auth Sanctum (login → token `role:*`), katalog, booking, wishlist, pemilik, admin, payment. Format: sukses `{data}`/`{data,meta}`, galat `{code,message,errors}` (code: `unauthenticated`/`forbidden`/`not_found`/`invalid_state`/`validation_failed`/`too_many_requests`).
+- **Frontend baru** (`resources/views/frontend/*`) memakai Stitch HTML (Tailwind via CDN) dengan design system "Crisp Architectural". Token di `localStorage` (`kos_token`/`kos_user`); login di `/masuk`, register `/daftar`, dashboard `/penyewa` `/pemilik` `/admin`. Setiap halaman `<body data-page="...">` memicu API wiring lewat inline script.
+- `resources/js/api.js` = klien API (base `/api/v1`, 401 otomatis redirect `/masuk`). Halaman Stitch memakai `fetch()` langsung ke API. Jangan buat fetch terpisah per halaman tanpa alasan.
+- `layouts/stitch.blade.php` = layout Tailwind CDN + design system + dark mode. Semua halaman frontend memakai layout ini.
+- UI lama (Blade server-rendered `homee`, `admin/*`, `penyewa/*`, `auth/*` + web controller session) **masih ada dan jalan** untuk kompatibilitas; jangan hapus. Frontend baru hidup berdampingan.
+- `GET /admin/payments` adalah tambahan kecil di luar kontrak awal (dibutuhkan halaman admin untuk verifikasi pembayaran); tercatat di `docs/07-API-CONTRACT.md`.
+- Folder `website-kos/` berisi mockup HTML Tailwind dari Stitch (referensi desain, gitignored, tidak dipakai runtime). Folder `docs/` dan `website-kos/` juga gitignored.

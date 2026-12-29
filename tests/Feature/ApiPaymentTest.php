@@ -124,6 +124,32 @@ class ApiPaymentTest extends TestCase
             ->assertJsonPath('data.0.amount', '750000.00');
     }
 
+    public function test_admin_can_list_payments(): void
+    {
+        $penyewa = User::factory()->penyewa()->create();
+        $booking = $this->makeBooking($penyewa, 'confirmed');
+        Payment::create(['booking_id' => $booking->id, 'amount' => 750000, 'status' => 'pending']);
+        Payment::create(['booking_id' => $booking->id, 'amount' => 100000, 'status' => 'completed']);
+
+        $admin = User::factory()->admin()->create();
+        Sanctum::actingAs($admin, ['role:admin']);
+
+        $this->getJson('/api/v1/admin/payments')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2);
+
+        $this->getJson('/api/v1/admin/payments?status=pending')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.status', 'pending');
+
+        // Non-admin tidak boleh mengakses daftar pembayaran.
+        Sanctum::actingAs($penyewa, ['role:penyewa']);
+        $this->getJson('/api/v1/admin/payments')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden');
+    }
+
     public function test_admin_verifies_payment_and_invoice_becomes_paid(): void
     {
         $penyewa = User::factory()->penyewa()->create();
