@@ -1,7 +1,23 @@
 // Body
-$body-bg: #f8fafc;
+$body-bg: #F8FAF9;
+$body-bg-dark: #0B1220;
 
-// Typography
-$font-family-sans-serif: 'Nunito', sans-serif;
-$font-size-base: 0.9rem;
+// Typography (design system Website Kos)
+$font-family-sans-serif: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+$headings-font-family: 'Plus Jakarta Sans', 'Instrument Sans', sans-serif;
+$font-family-monospace: 'Red Hat Mono', ui-monospace, monospace;
+$font-size-base: 0.875rem;
 $line-height-base: 1.6;
+
+// Shape (Crisp Architectural)
+$border-radius: 6px;
+$border-radius-lg: 12px;
+$card-border-radius: 8px;
+
+// Brand (Website Kos)
+$primary: #0F766E;
+$success: #15803D;
+$danger: #DC2626;
+$warning: #F59E0B;
+$secondary: #334155;
+$info: #0F766E;

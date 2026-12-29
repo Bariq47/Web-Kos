@@ -83,6 +83,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/admin/bookings', [AdminBookingController::class, 'index']);
         Route::post('/admin/bookings/{id}/confirm', [AdminBookingController::class, 'confirm']);
+        Route::get('/admin/payments', [AdminPaymentController::class, 'index']);
         Route::post('/admin/payments/{id}/verify', [AdminPaymentController::class, 'verify']);
     });
 });

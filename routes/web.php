@@ -9,7 +9,6 @@ use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -22,13 +21,38 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    return view('homee');
+    return view('frontend.landing');
 });
+
+// Frontend baru (mengonsumsi API v1) — halaman publik, penjagaan via JS (token).
+Route::get('/kost/{id}', function ($id) {
+    return view('frontend.kost-detail', ['kostId' => $id]);
+})->where('id', '[0-9]+')->name('frontend.kost');
+
+Route::get('/masuk', function () {
+    return view('frontend.auth');
+})->name('frontend.login');
+
+Route::get('/daftar', function () {
+    return view('frontend.auth');
+})->name('frontend.register');
+
+Route::get('/penyewa', function () {
+    return view('frontend.penyewa');
+})->name('frontend.penyewa');
+
+Route::get('/pemilik', function () {
+    return view('frontend.pemilik');
+})->name('frontend.pemilik');
+
+Route::get('/admin', function () {
+    return view('frontend.admin');
+})->name('frontend.admin');
+
 Route::get('homee', [HomeeController::class, 'index'])->name('home');
 Auth::routes();
 
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
-
 
 Route::group(['middleware' => 'role:admin'], function () {
     Route::resource('dashboard-admin', AdminController::class);
@@ -43,7 +67,6 @@ Route::group(['middleware' => 'role:admin'], function () {
     Route::get('daftarBooking', [AdminController::class, 'showBooking'])->name('dashboard-admin.daftarBooking');
     Route::post('daftarBooking/{id}/confirm', [AdminController::class, 'confirmBooking'])->name('dashboard-admin.bookingConfirm');
     // Route::get('getKost', [AdminController::class, 'getData'])->name('dashboard-admin.getData');
-
 
 });
 
