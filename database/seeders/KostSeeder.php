@@ -24,9 +24,9 @@ class KostSeeder extends Seeder
                 'address' => 'Jl. Melati No. 10, Bandung',
                 'description' => 'Kost nyaman dekat kampus, WiFi kencang, dapur bersama.',
                 'rooms' => [
-                    ['room_name' => 'Kamar A1', 'price' => 750000, 'availability' => true, 'description' => 'Kasur single, lemari, kipas angin.'],
-                    ['room_name' => 'Kamar A2', 'price' => 750000, 'availability' => false, 'description' => 'Kasur single, lemari, kipas angin.'],
-                    ['room_name' => 'Kamar A3', 'price' => 950000, 'availability' => true, 'description' => 'Kasur single + meja belajar, AC.'],
+                    ['room_name' => 'Kamar A1', 'price' => 750000, 'price_per_day' => 40000, 'availability' => true, 'description' => 'Kasur single, lemari, kipas angin.'],
+                    ['room_name' => 'Kamar A2', 'price' => 750000, 'price_per_day' => 40000, 'availability' => false, 'description' => 'Kasur single, lemari, kipas angin.'],
+                    ['room_name' => 'Kamar A3', 'price' => 950000, 'price_per_day' => 50000, 'availability' => true, 'description' => 'Kasur single + meja belajar, AC.'],
                 ],
             ],
             [
@@ -34,8 +34,8 @@ class KostSeeder extends Seeder
                 'address' => 'Jl. Anggrek No. 5, Jakarta Selatan',
                 'description' => 'Kost eksklusif dengan keamanan 24 jam dan laundry.',
                 'rooms' => [
-                    ['room_name' => 'Kamar B1', 'price' => 1500000, 'availability' => true, 'description' => 'AC, kamar mandi dalam, kasur queen.'],
-                    ['room_name' => 'Kamar B2', 'price' => 1500000, 'availability' => true, 'description' => 'AC, kamar mandi dalam, kasur queen.'],
+                    ['room_name' => 'Kamar B1', 'price' => 1500000, 'price_per_day' => 75000, 'availability' => true, 'description' => 'AC, kamar mandi dalam, kasur queen.'],
+                    ['room_name' => 'Kamar B2', 'price' => 1500000, 'price_per_day' => 75000, 'availability' => true, 'description' => 'AC, kamar mandi dalam, kasur queen.'],
                 ],
             ],
             [
@@ -43,8 +43,8 @@ class KostSeeder extends Seeder
                 'address' => 'Jl. Mawar No. 21, Yogyakarta',
                 'description' => 'Kost sederhana dan terjangkau untuk mahasiswa.',
                 'rooms' => [
-                    ['room_name' => 'Kamar C1', 'price' => 500000, 'availability' => true, 'description' => 'Kasur single, lemari, ventilasi baik.'],
-                    ['room_name' => 'Kamar C2', 'price' => 600000, 'availability' => true, 'description' => 'Kasur single, lemari, meja belajar.'],
+                    ['room_name' => 'Kamar C1', 'price' => 500000, 'price_per_day' => 30000, 'availability' => true, 'description' => 'Kasur single, lemari, ventilasi baik.'],
+                    ['room_name' => 'Kamar C2', 'price' => 600000, 'price_per_day' => 35000, 'availability' => true, 'description' => 'Kasur single, lemari, meja belajar.'],
                 ],
             ],
         ];
@@ -76,6 +76,7 @@ class KostSeeder extends Seeder
                     ['kost_id' => $kost->id, 'room_name' => $roomData['room_name']],
                     [
                         'price' => $roomData['price'],
+                        'price_per_day' => $roomData['price_per_day'],
                         'availability' => $roomData['availability'],
                         'description' => $roomData['description'],
                     ]
@@ -99,6 +100,8 @@ class KostSeeder extends Seeder
                 [
                     'start_date' => now()->addDays(7)->toDateString(),
                     'end_date' => now()->addMonths(1)->addDays(7)->toDateString(),
+                    'rental_type' => 'monthly',
+                    'total_price' => $firstRoom->price,
                     'status' => 'confirmed',
                 ]
             );

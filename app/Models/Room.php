@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class Room extends Model
 {
     use HasFactory;
+
     protected $fillable = [
-        'kost_id', 'room_name', 'price', 'availability', 'description'
+        'kost_id', 'room_name', 'price', 'price_per_day', 'availability', 'description',
     ];
 
     public function kost()
@@ -26,5 +27,4 @@ class Room extends Model
     {
         return $this->hasMany(Wishlist::class);
     }
-
 }

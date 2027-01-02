@@ -104,6 +104,8 @@
                         var rooms = kost.rooms || [];
                         var avail = rooms.filter((r) => r.availability).length;
                         var price = rooms.length ? Math.min(...rooms.map((r) => Number(r.price))) : 0;
+                        var dailyPrices = rooms.map((r) => Number(r.price_per_day || 0)).filter((v) => v > 0);
+                        var dailyPrice = dailyPrices.length ? Math.min(...dailyPrices) : 0;
                         var photo = kost.photo_url
                             ? '<img src="' + esc(kost.photo_url) + '" class="card-img-top" alt="' + esc(kost.name) + '" style="height: 180px; object-fit: cover;">'
                             : '<div class="d-flex align-items-center justify-content-center bg-body-secondary" style="height: 180px;"><i class="bi bi-house fs-1 text-secondary"></i></div>';
@@ -112,7 +114,8 @@
                             '<div class="d-flex justify-content-between align-items-start mb-1"><h5 class="card-title mb-0 fw-semibold">' + esc(kost.name) + '</h5>' +
                             '<span class="badge ' + (avail > 0 ? 'text-bg-success' : 'text-bg-danger') + '">' + (avail > 0 ? 'Tersedia' : 'Tidak Tersedia') + '</span></div>' +
                             '<div class="text-body-secondary small mb-2"><i class="bi bi-geo-alt me-1"></i>' + esc(kost.address) + '</div>' +
-                            '<div class="mt-auto"><span class="text-warning fw-semibold">Mulai ' + money(price) + '</span> <span class="text-body-secondary small">/bulan</span></div>' +
+                            '<div class="mt-auto"><span class="text-warning fw-semibold">Mulai ' + money(price) + '</span> <span class="text-body-secondary small">/bulan</span>' +
+                            (dailyPrice ? '<div class="small text-body-secondary">atau ' + money(dailyPrice) + '/hari</div>' : '') + '</div>' +
                             '</div><div class="card-footer bg-body-tertiary border-0 d-flex align-items-center justify-content-between">' +
                             '<span class="small text-body-secondary">' + avail + ' kamar tersedia</span>' +
                             '<a href="/kost/' + kost.id + '" class="btn btn-primary btn-sm">Lihat Detail</a></div></div></div>';

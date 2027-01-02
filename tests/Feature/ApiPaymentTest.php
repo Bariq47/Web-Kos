@@ -38,6 +38,8 @@ class ApiPaymentTest extends TestCase
             'booking_date' => now()->toDateString(),
             'start_date' => now()->addDays(7)->toDateString(),
             'end_date' => now()->addDays(37)->toDateString(),
+            'rental_type' => 'monthly',
+            'total_price' => 750000,
             'status' => $status,
         ]);
     }
@@ -49,7 +51,7 @@ class ApiPaymentTest extends TestCase
         Sanctum::actingAs($penyewa, ['role:penyewa']);
 
         $this->postJson('/api/v1/bookings/'.$booking->id.'/payments', [
-            'amount' => '750000.00',
+            'amount' => '1.00',
         ])
             ->assertCreated()
             ->assertJsonPath('data.booking_id', $booking->id)
@@ -86,19 +88,18 @@ class ApiPaymentTest extends TestCase
         $this->assertDatabaseCount('payments', 0);
     }
 
-    public function test_payment_amount_must_be_positive(): void
+    public function test_payment_requires_booking_total_price(): void
     {
         $penyewa = User::factory()->penyewa()->create();
         $booking = $this->makeBooking($penyewa, 'confirmed');
+        $booking->update(['total_price' => null]);
         Sanctum::actingAs($penyewa, ['role:penyewa']);
-
-        $this->postJson('/api/v1/bookings/'.$booking->id.'/payments', ['amount' => '0'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('amount');
 
         $this->postJson('/api/v1/bookings/'.$booking->id.'/payments', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('amount');
+            ->assertJsonPath('code', 'validation_failed');
+
+        $this->assertDatabaseCount('payments', 0);
     }
 
     public function test_penyewa_only_sees_payments_of_own_booking(): void

@@ -33,6 +33,7 @@ class PemilikRoomController extends Controller
             'price' => ['required', 'numeric'],
             'availability' => ['required', 'boolean'],
             'description' => ['nullable', 'string'],
+            'price_per_day' => ['required', 'numeric'],
         ]);
 
         $room = Room::create([
@@ -41,6 +42,7 @@ class PemilikRoomController extends Controller
             'price' => $validated['price'],
             'availability' => $validated['availability'],
             'description' => $validated['description'] ?? null,
+            'price_per_day' => $validated['price_per_day'],
         ]);
 
         return response()->json(['data' => new RoomResource($room)], 201);
@@ -57,6 +59,7 @@ class PemilikRoomController extends Controller
             'price' => ['sometimes', 'numeric'],
             'availability' => ['sometimes', 'boolean'],
             'description' => ['sometimes', 'nullable', 'string'],
+            'price_per_day' => ['sometimes', 'nullable', 'numeric', 'gt:0'],
         ]);
 
         $room->update($validated);

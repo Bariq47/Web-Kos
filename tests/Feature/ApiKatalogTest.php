@@ -69,6 +69,27 @@ class ApiKatalogTest extends TestCase
             ->assertJsonPath('data.0.name', 'Kost Anggrek');
     }
 
+    public function test_list_kosts_search_ignores_case_and_matches_address(): void
+    {
+        $this->makeKost('Kost Melati');
+        $this->makeKost('Kost Anggrek');
+
+        $this->getJson('/api/v1/kosts?search=anggrek')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.name', 'Kost Anggrek');
+
+        $this->getJson('/api/v1/kosts?search=ANGGREK')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.name', 'Kost Anggrek');
+
+        // Address is 'Jl. Katalog' for both kosts created above.
+        $this->getJson('/api/v1/kosts?search=katalog')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2);
+    }
+
     public function test_detail_kost_includes_rooms_and_photo_url(): void
     {
         $kost = $this->makeKost('Kost Berfoto', 'foto123.jpg');

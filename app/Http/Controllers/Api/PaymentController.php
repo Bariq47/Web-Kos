@@ -30,14 +30,17 @@ class PaymentController extends Controller
             abort(409, 'Hanya booking yang sudah dikonfirmasi yang dapat dibayar.');
         }
 
-        $validated = $request->validate([
-            'amount' => ['required', 'numeric', 'gt:0'],
-        ]);
+        $amount = $booking->total_price === null ? null : round((float) $booking->total_price, 2);
 
-        $payment = DB::transaction(function () use ($booking, $validated) {
+        if ($amount === null || $amount <= 0) {
+            abort(422, 'Total harga booking belum tersedia.');
+        }
+
+
+        $payment = DB::transaction(function () use ($booking, $amount) {
             $payment = Payment::create([
                 'booking_id' => $booking->id,
-                'amount' => $validated['amount'],
+                'amount' => $amount,
                 'payment_date' => now(),
                 'status' => 'pending',
                 'invoice_url' => null,
@@ -46,7 +49,7 @@ class PaymentController extends Controller
             Invoice::create([
                 'payment_id' => $payment->id,
                 'invoice_date' => now(),
-                'amount' => $validated['amount'],
+                'amount' => $amount,
                 'status' => 'pending',
             ]);
 

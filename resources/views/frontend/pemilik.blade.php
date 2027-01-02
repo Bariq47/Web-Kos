@@ -129,7 +129,7 @@
                         <div class="table-responsive"><table class="table table-sm align-middle">
                             <tbody>
                             ${(k.rooms || []).map((r) => `<tr>
-                                <td>${esc(r.room_name)}</td><td>${money(r.price)}</td><td>${r.availability ? '<span class="badge text-bg-success">Tersedia</span>' : '<span class="badge text-bg-danger">Tidak Tersedia</span>'}</td>
+                                <td>${esc(r.room_name)}</td><td>${money(r.price)}<span class="text-body-secondary small">/bulan</span>${r.price_per_day ? `<div class="small text-body-secondary">${money(r.price_per_day)}/hari</div>` : ''}</td><td>${r.availability ? '<span class="badge text-bg-success">Tersedia</span>' : '<span class="badge text-bg-danger">Tidak Tersedia</span>'}</td>
                                 <td class="text-end"><button class="btn btn-sm btn-outline-danger" data-del-room="${r.id}">Hapus</button></td>
                             </tr>`).join('') || '<tr><td class="text-body-secondary">Belum ada kamar.</td></tr>'}
                             </tbody></table></div>
@@ -215,6 +215,7 @@
                     '<div class="text-start">' +
                     '<label class="form-label mt-1">Nama Kamar</label><input id="swal-r-name" class="form-control" placeholder="cth. Kamar A1">' +
                     '<label class="form-label mt-2">Harga per Bulan (Rp)</label><input id="swal-r-price" type="number" min="0" class="form-control" placeholder="cth. 750000">' +
+                    '<label class="form-label mt-2">Harga per Hari (Rp)</label><input id="swal-r-price-day" type="number" min="0" class="form-control" placeholder="cth. 100000">' +
                     '<label class="form-label mt-2">Ketersediaan</label><select id="swal-r-avail" class="form-select"><option value="1">Tersedia</option><option value="0">Tidak Tersedia</option></select>' +
                     '</div>',
                 focusConfirm: false,
@@ -225,9 +226,11 @@
                 preConfirm: () => {
                     const name = document.getElementById('swal-r-name').value.trim();
                     const price = document.getElementById('swal-r-price').value;
+                    const pricePerDay = document.getElementById('swal-r-price-day').value;
                     if (!name) { Swal.showValidationMessage('Nama kamar wajib diisi.'); return false; }
-                    if (price === '' || Number(price) < 0) { Swal.showValidationMessage('Harga wajib diisi.'); return false; }
-                    return { room_name: name, price: Number(price), availability: document.getElementById('swal-r-avail').value === '1' };
+                    if (price === '' || Number(price) <= 0) { Swal.showValidationMessage('Harga per bulan wajib diisi dan lebih dari 0.'); return false; }
+                    if (pricePerDay === '' || Number(pricePerDay) <= 0) { Swal.showValidationMessage('Harga per hari wajib diisi dan lebih dari 0.'); return false; }
+                    return { room_name: name, price: Number(price), price_per_day: Number(pricePerDay), availability: document.getElementById('swal-r-avail').value === '1' };
                 }
             });
             if (!form) return;
@@ -257,8 +260,8 @@
                 const res = await api('/api/v1/owner/bookings');
                 const list = res.data || [];
                 bookingsEl.innerHTML = !list.length ? '<div class="text-center py-5 text-body-secondary"><i class="bi bi-inbox fs-1 d-block"></i>Belum ada booking masuk.</div>' :
-                    '<div class="table-responsive"><table class="table align-middle table-hover"><thead><tr><th>Kamar</th><th>Penyewa</th><th>Tanggal</th><th>Status</th></tr></thead><tbody>' +
-                    list.map((b) => `<tr><td>Kamar #${b.room_id}</td><td>Penyewa #${b.user_id}</td><td>${esc(b.start_date)} s/d ${esc(b.end_date)}</td><td>${badge(b.status)}</td></tr>`).join('') +
+                    '<div class="table-responsive"><table class="table align-middle table-hover"><thead><tr><th>Kamar</th><th>Penyewa</th><th>Jenis</th><th>Tanggal</th><th class="text-end">Total</th><th>Status</th></tr></thead><tbody>' +
+                    list.map((b) => `<tr><td>Kamar #${b.room_id}</td><td>Penyewa #${b.user_id}</td><td>${b.rental_type === 'daily' ? 'Harian' : 'Bulanan'}</td><td>${esc(b.start_date)} s/d ${esc(b.end_date)}</td><td class="text-end fw-semibold">${money(b.total_price)}</td><td>${badge(b.status)}</td></tr>`).join('') +
                     '</tbody></table></div>';
             } catch (e) {
                 bookingsEl.innerHTML = '<div class="alert alert-danger">' + esc(e.message) + '</div>';

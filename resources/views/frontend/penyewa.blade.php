@@ -36,21 +36,37 @@
             </div>
             <div class="card-body">
                 <form id="book-form" class="row g-3" novalidate>
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-md-3">
                         <label class="form-label">Kamar</label>
                         <select class="form-select" id="room-select" name="room_id" required></select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-2">
+                        <label class="form-label">Jenis Sewa</label>
+                        <select class="form-select" id="rental-type" name="rental_type" required>
+                            <option value="monthly" selected>Bulanan</option>
+                            <option value="daily">Harian</option>
+                        </select>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label">Tanggal Mulai</label>
                         <input type="date" class="form-control" name="start_date" id="start_date" required>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-3">
+                    <div class="col-12 col-sm-6 col-md-2" id="end-date-wrap" style="display: none;">
                         <label class="form-label">Tanggal Selesai</label>
-                        <input type="date" class="form-control" name="end_date" id="end_date" required>
+                        <input type="date" class="form-control" name="end_date" id="end_date">
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-2" id="duration-wrap">
+                        <label class="form-label">Durasi</label>
+                        <select class="form-select" id="duration-months" name="duration_months" required>
+                            @for($i = 1; $i <= 12; $i++)
+                                <option value="{{ $i }}" {{ $i === 1 ? 'selected' : '' }}>{{ $i }} bulan</option>
+                            @endfor
+                        </select>
                     </div>
                     <div class="col-12 col-md-2 d-flex align-items-end">
                         <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle me-1"></i>Booking</button>
                     </div>
+                    <div class="col-12"><div id="booking-estimate" class="small text-body-secondary">Pilih kamar dan tanggal untuk melihat perkiraan total.</div></div>
                 </form>
             </div>
         </section>
@@ -78,6 +94,11 @@
         var bookingsEl = document.getElementById('bookings-list');
         var bookForm = document.getElementById('book-form');
         var roomSelect = document.getElementById('room-select');
+        var rentalTypeEl = document.getElementById('rental-type');
+        var durationEl = document.getElementById('duration-months');
+        var endDateWrap = document.getElementById('end-date-wrap');
+        var durationWrap = document.getElementById('duration-wrap');
+        var estimateEl = document.getElementById('booking-estimate');
         var roomsCountEl = document.getElementById('rooms-count');
         var bookingsCountEl = document.getElementById('bookings-count');
         var presetRoom = new URLSearchParams(window.location.search).get('book');
@@ -95,6 +116,60 @@
             opts = opts || {};
             opts.headers = Object.assign({ 'Accept': 'application/json', 'Authorization': 'Bearer ' + token }, opts.headers || {});
             return fetch(url, opts).then((r) => r.json());
+        }
+        function parseDateOnly(v) {
+            if (!v) return null;
+            const d = new Date(v + 'T00:00:00');
+            return isNaN(d) ? null : d;
+        }
+        function addMonthsNoOverflow(date, months) {
+            const d = new Date(date);
+            const day = d.getDate();
+            d.setDate(1);
+            d.setMonth(d.getMonth() + months);
+            const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+            d.setDate(Math.min(day, lastDay));
+            return d;
+        }
+        function formatDateOnly(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + day;
+        }
+        function monthlyEndDate(start, months) {
+            const end = addMonthsNoOverflow(start, months);
+            end.setDate(end.getDate() - 1);
+            return end;
+        }
+        function syncRentalTypeFields() {
+            const daily = rentalTypeEl.value === 'daily';
+            endDateWrap.style.display = daily ? '' : 'none';
+            durationWrap.style.display = daily ? 'none' : '';
+            bookForm.end_date.required = daily;
+            durationEl.required = !daily;
+            updateBookingEstimate();
+        }
+        function updateBookingEstimate() {
+            if (!estimateEl) return;
+            const room = availableRooms.find((r) => String(r.id) === String(roomSelect.value));
+            if (!room) { estimateEl.textContent = 'Pilih kamar untuk melihat perkiraan total.'; return; }
+            const start = parseDateOnly(bookForm.start_date.value);
+            if (!start) { estimateEl.textContent = 'Pilih tanggal mulai dulu.'; return; }
+            if (rentalTypeEl.value === 'daily') {
+                const end = parseDateOnly(bookForm.end_date.value);
+                if (!end || end <= start) { estimateEl.textContent = 'Lengkapi tanggal selesai yang setelah tanggal mulai.'; return; }
+                if (!room.price_per_day || Number(room.price_per_day) <= 0) {
+                    estimateEl.textContent = 'Harga harian kamar ini belum diatur pemilik.';
+                    return;
+                }
+                const days = Math.round((end - start) / 86400000);
+                estimateEl.textContent = 'Perkiraan total (' + days + ' hari): ' + money(days * Number(room.price_per_day)) + '. Total final dihitung server saat booking dibuat.';
+                return;
+            }
+            const months = Number(durationEl.value || 1);
+            const end = monthlyEndDate(start, months);
+            estimateEl.textContent = 'Perkiraan total (' + months + ' bulan, ' + formatDateOnly(start) + ' s/d ' + formatDateOnly(end) + '): ' + money(months * Number(room.price)) + '. Total final dihitung server saat booking dibuat.';
         }
 
         var availableRooms = [];
@@ -123,7 +198,8 @@
                 '<div class="text-body-secondary small mb-1"><i class="bi bi-building me-1"></i>' + esc(r.kost_name) + '</div>' +
                 '<h6 class="fw-bold mb-1">' + esc(r.room_name) + '</h6>' +
                 '<div class="d-flex align-items-center justify-content-between mb-3">' +
-                '<div><span class="text-warning fw-bold fs-5">' + money(r.price) + '</span><span class="text-body-secondary small">/bulan</span></div>' +
+                '<div><span class="text-warning fw-bold fs-5">' + money(r.price) + '</span><span class="text-body-secondary small">/bulan</span>' +
+                (r.price_per_day ? '<div class="small text-body-secondary">atau ' + money(r.price_per_day) + '/hari</div>' : '') + '</div>' +
                 '<span class="badge rounded-pill text-bg-success">Tersedia</span></div>' +
                 '<div class="d-flex gap-2 mt-auto">' +
                 '<button class="btn btn-primary btn-sm flex-grow-1" data-book-room="' + r.id + '"><i class="bi bi-calendar-plus me-1"></i>Booking</button> ' +
@@ -133,6 +209,7 @@
 
             roomsEl.querySelectorAll('[data-book-room]').forEach((b) => b.addEventListener('click', () => {
                 roomSelect.value = b.dataset.bookRoom;
+                updateBookingEstimate();
                 bookForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }));
             roomsEl.querySelectorAll('[data-wish]').forEach((b) => b.addEventListener('click', async () => {
@@ -145,10 +222,12 @@
             }));
         }
         function fillRoomSelect() {
-            roomSelect.innerHTML = '<option value="">— Pilih kamar —</option>' + availableRooms.map((r) =>
-                '<option value="' + r.id + '">' + esc(r.kost_name + ' — ' + r.room_name + ' (' + money(r.price) + ')') + '</option>'
-            ).join('');
+            roomSelect.innerHTML = '<option value="">— Pilih kamar —</option>' + availableRooms.map((r) => {
+                const label = r.kost_name + ' — ' + r.room_name + ' (' + money(r.price) + '/bulan' + (r.price_per_day ? ', ' + money(r.price_per_day) + '/hari' : '') + ')';
+                return '<option value="' + r.id + '">' + esc(label) + '</option>';
+            }).join('');
             if (presetRoom) roomSelect.value = presetRoom;
+            updateBookingEstimate();
         }
 
         async function loadBookings() {
@@ -164,13 +243,13 @@
             if (bookingsCountEl) bookingsCountEl.textContent = list.length ? list.length + ' booking' : '';
             if (!list.length) { bookingsEl.innerHTML = '<div class="text-center py-5 text-body-secondary"><i class="bi bi-inbox fs-1 d-block"></i>Belum ada booking.</div>'; return; }
             bookingsEl.innerHTML = '<div class="table-responsive"><table class="table align-middle table-hover"><thead><tr>' +
-                '<th>Kamar</th><th>Tanggal</th><th>Status</th><th class="text-end">Aksi</th></tr></thead><tbody>' +
+                '<th>Kamar</th><th>Jenis</th><th>Tanggal</th><th class="text-end">Total</th><th>Status</th><th class="text-end">Aksi</th></tr></thead><tbody>' +
                 list.map((b) => {
                     let actions = '';
                     if (b.status === 'pending') actions += '<button class="btn btn-sm btn-outline-danger me-1" data-cancel="' + b.id + '">Batalkan</button>';
-                    if (b.status === 'confirmed') actions += '<button class="btn btn-sm btn-success" data-pay="' + b.id + '"><i class="bi bi-credit-card me-1"></i>Bayar</button>';
-                    return '<tr><td class="fw-semibold">Kamar #' + b.room_id + '</td><td class="small">' + esc(b.start_date) + ' s/d ' + esc(b.end_date) + '</td>' +
-                        '<td>' + badge(b.status) + '</td><td class="text-end">' + actions + '</td></tr>';
+                    if (b.status === 'confirmed') actions += '<button class="btn btn-sm btn-success" data-pay="' + b.id + '" data-total="' + esc(b.total_price) + '" data-rental-type="' + esc(b.rental_type) + '"><i class="bi bi-credit-card me-1"></i>Bayar</button>';
+                    return '<tr><td class="fw-semibold">Kamar #' + b.room_id + '</td><td>' + (b.rental_type === 'daily' ? 'Harian' : 'Bulanan') + '</td><td class="small">' + esc(b.start_date) + ' s/d ' + esc(b.end_date) + '</td>' +
+                        '<td class="text-end fw-semibold">' + money(b.total_price) + '</td><td>' + badge(b.status) + '</td><td class="text-end">' + actions + '</td></tr>';
                 }).join('') + '</tbody></table></div>';
 
             bookingsEl.querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', async () => {
@@ -184,21 +263,11 @@
                 } catch (e) { swalError(e.message); }
             }));
             bookingsEl.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', async () => {
-                const { value: amount, isConfirmed } = await Swal.fire({
-                    title: 'Bayar Booking',
-                    input: 'number',
-                    inputLabel: 'Nominal pembayaran (Rp)',
-                    inputPlaceholder: 'cth. 750000',
-                    inputAttributes: { min: 1 },
-                    showCancelButton: true,
-                    confirmButtonText: 'Kirim Pembayaran',
-                    cancelButtonText: 'Batal',
-                    confirmButtonColor: '#0d6efd',
-                    inputValidator: (v) => { if (!v || Number(v) <= 0) return 'Nominal wajib diisi.'; }
-                });
-                if (!isConfirmed) return;
+                const rentalLabel = b.dataset.rentalType === 'daily' ? 'Harian' : 'Bulanan';
+                const ok = await swalConfirm('Total yang harus dibayar: ' + money(b.dataset.total) + ' (' + rentalLabel + '). Lanjutkan?', 'Bayar Booking', 'Kirim Pembayaran');
+                if (!ok) return;
                 try {
-                    const r = await api('/api/v1/bookings/' + b.dataset.pay + '/payments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: Number(amount) }) });
+                    const r = await api('/api/v1/bookings/' + b.dataset.pay + '/payments', { method: 'POST' });
                     if (r.code) { swalError(errMsg(r)); return; }
                     await swalSuccess('Pembayaran dibuat, menunggu verifikasi admin.');
                     loadBookings();
@@ -209,15 +278,28 @@
         bookForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
-                const r = await api('/api/v1/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room_id: Number(roomSelect.value), start_date: bookForm.start_date.value, end_date: bookForm.end_date.value }) });
+                const payload = { room_id: Number(roomSelect.value), start_date: bookForm.start_date.value, rental_type: rentalTypeEl.value };
+                if (rentalTypeEl.value === 'daily') {
+                    payload.end_date = bookForm.end_date.value;
+                } else {
+                    payload.duration_months = Number(durationEl.value || 1);
+                }
+                const r = await api('/api/v1/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                 if (r.code) { swalError(errMsg(r)); return; }
                 await swalSuccess('Booking berhasil dibuat. Status: menunggu konfirmasi.');
                 bookForm.reset();
+                syncRentalTypeFields();
                 loadBookings();
             } catch (err) { swalError(err.message); }
         });
 
         bookForm.start_date.min = new Date().toISOString().split('T')[0];
+        rentalTypeEl.addEventListener('change', syncRentalTypeFields);
+        [roomSelect, durationEl, bookForm.start_date, bookForm.end_date].forEach((el) => {
+            el.addEventListener('change', updateBookingEstimate);
+            el.addEventListener('input', updateBookingEstimate);
+        });
+        syncRentalTypeFields();
 
         loadRooms();
         loadBookings();

@@ -121,13 +121,17 @@ class ApiPemilikTest extends TestCase
         $this->postJson('/api/v1/owner/kosts/'.$kostMilik->id.'/rooms', [
             'room_name' => 'Kamar API',
             'price' => '800000.00',
+            'price_per_day' => '80000.00',
             'availability' => true,
             'description' => 'Baru',
-        ])->assertCreated()->assertJsonPath('data.room_name', 'Kamar API');
+        ])->assertCreated()
+            ->assertJsonPath('data.room_name', 'Kamar API')
+            ->assertJsonPath('data.price_per_day', '80000.00');
 
         $this->postJson('/api/v1/owner/kosts/'.$kostLain->id.'/rooms', [
             'room_name' => 'Kamar Bajakan',
             'price' => 1,
+            'price_per_day' => 1,
             'availability' => true,
         ])->assertNotFound();
 
@@ -138,9 +142,10 @@ class ApiPemilikTest extends TestCase
             ->assertNotFound();
 
         $roomMilik = Room::where('kost_id', $kostMilik->id)->first();
-        $this->patchJson('/api/v1/owner/rooms/'.$roomMilik->id, ['price' => '850000.00'])
+        $this->patchJson('/api/v1/owner/rooms/'.$roomMilik->id, ['price' => '850000.00', 'price_per_day' => '85000.00'])
             ->assertOk()
-            ->assertJsonPath('data.price', '850000.00');
+            ->assertJsonPath('data.price', '850000.00')
+            ->assertJsonPath('data.price_per_day', '85000.00');
 
         $this->deleteJson('/api/v1/owner/rooms/'.$roomMilik->id)
             ->assertNoContent();

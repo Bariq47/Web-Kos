@@ -38,6 +38,8 @@
                 var rooms = k.rooms || [];
                 var avail = rooms.filter((r) => r.availability).length;
                 var price = rooms.length ? Math.min(...rooms.map((r) => Number(r.price))) : 0;
+                var dailyPrices = rooms.map((r) => Number(r.price_per_day || 0)).filter((v) => v > 0);
+                var dailyPrice = dailyPrices.length ? Math.min(...dailyPrices) : 0;
                 var photo = k.photo_url
                     ? '<img src="' + esc(k.photo_url) + '" class="img-fluid rounded shadow-sm w-100" alt="' + esc(k.name) + '" style="max-height: 360px; object-fit: cover;">'
                     : '<div class="d-flex align-items-center justify-content-center bg-body-secondary rounded" style="height: 240px;"><i class="bi bi-house fs-1 text-secondary"></i></div>';
@@ -49,6 +51,7 @@
                     '<h6 class="mb-0">' + esc(room.room_name) + '</h6>' +
                     '<span class="badge ' + (room.availability ? 'text-bg-success' : 'text-bg-danger') + '">' + (room.availability ? 'Tersedia' : 'Tidak Tersedia') + '</span></div>' +
                     '<div class="text-primary fw-semibold">' + money(room.price) + '<span class="text-body-secondary small fw-normal">/bulan</span></div>' +
+                    (room.price_per_day ? '<div class="small text-body-secondary">atau ' + money(room.price_per_day) + '/hari</div>' : '') +
                     (room.description ? '<div class="small text-body-secondary mt-1">' + esc(room.description) + '</div>' : '') +
                     '</div><div class="card-footer bg-transparent border-0">' +
                     '<button class="btn btn-sm ' + (room.availability ? 'btn-primary' : 'btn-secondary disabled') + '" ' +
@@ -63,7 +66,8 @@
                     '<h1 class="h3 fw-bold">' + esc(k.name) + '</h1>' +
                     '<div class="text-body-secondary mb-2"><i class="bi bi-geo-alt me-1"></i>' + esc(k.address) + '</div>' +
                     '<p>' + esc(k.description) + '</p>' +
-                    '<div class="mt-3"><span class="text-body-secondary small">Harga mulai dari</span><div class="h5 text-warning fw-bold">' + money(price) + ' <span class="text-body-secondary small fw-normal">/bulan</span></div></div>' +
+                    '<div class="mt-3"><span class="text-body-secondary small">Harga mulai dari</span><div class="h5 text-warning fw-bold">' + money(price) + ' <span class="text-body-secondary small fw-normal">/bulan</span></div>' +
+                    (dailyPrice ? '<div class="small text-body-secondary">atau ' + money(dailyPrice) + '/hari</div>' : '') + '</div>' +
                     '</div></div>' +
                     '<hr class="my-4">' +
                     '<h2 class="h5 fw-bold mb-3">Daftar Kamar</h2>' +

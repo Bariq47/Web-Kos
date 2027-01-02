@@ -20,6 +20,8 @@ class BookingResource extends JsonResource
             'start_date' => $this->start_date,
             'end_date' => $this->end_date,
             'status' => $this->status,
+            'rental_type' => $this->rental_type,
+            'total_price' => $this->total_price === null ? null : number_format((float) $this->total_price, 2, '.', ''),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

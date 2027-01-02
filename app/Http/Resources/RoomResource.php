@@ -20,6 +20,7 @@ class RoomResource extends JsonResource
             'price' => number_format((float) $this->price, 2, '.', ''),
             'availability' => (bool) $this->availability,
             'description' => $this->description,
+            'price_per_day' => $this->price_per_day === null ? null : number_format((float) $this->price_per_day, 2, '.', ''),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

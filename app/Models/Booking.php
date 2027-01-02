@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class Booking extends Model
 {
     use HasFactory;
+
     protected $fillable = [
-        'room_id', 'user_id', 'booking_date', 'start_date', 'end_date', 'status'
+        'room_id', 'user_id', 'booking_date', 'start_date', 'end_date', 'rental_type', 'total_price', 'status',
     ];
 
     public function room()

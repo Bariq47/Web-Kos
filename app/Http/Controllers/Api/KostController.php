@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\KostResource;
 use App\Models\Kost;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class KostController extends Controller
 {
@@ -16,9 +17,10 @@ class KostController extends Controller
         $kosts = Kost::with('rooms')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = '%'.$request->query('search').'%';
-                $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', $search)
-                        ->orWhere('address', 'like', $search);
+                $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+                $query->where(function ($query) use ($search, $operator) {
+                    $query->where('name', $operator, $search)
+                        ->orWhere('address', $operator, $search);
                 });
             })
             ->orderBy('id')
